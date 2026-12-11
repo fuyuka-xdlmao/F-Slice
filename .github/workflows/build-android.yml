@@ -1,4 +1,4 @@
-name: Build Android
+name: Build the fucking Android
 on: workflow_dispatch
 jobs:
   build:
@@ -40,10 +40,13 @@ jobs:
           haxelib install extension-haptics 1.0.4 --quiet --skip-dependencies
           haxelib git linc_luajit https://github.com/Psych-Slice/linc_luajit-mobile.git --quiet
 
+      - name: Lime setup for Android
+        run: haxelib run lime setup android -y
+
       - name: Build APK
         run: haxelib run lime build android
 
       - uses: actions/upload-artifact@v4
         with:
-          name: H-Slice-APK
+          name: H-Slice-lazy
           path: export/**/*.apk
