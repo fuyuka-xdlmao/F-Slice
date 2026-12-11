@@ -15,6 +15,13 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Install Android NDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager --install "ndk;25.2.9519653"
+          echo "ANDROID_SDK=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
+          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/25.2.9519653" >> $GITHUB_ENV
+
       - name: Install libraries
         run: |
           haxelib setup ~/haxelib
@@ -34,9 +41,6 @@ jobs:
           haxelib install hxvlc 2.2.2 --quiet --skip-dependencies
           haxelib install extension-haptics 1.0.4 --quiet --skip-dependencies
           haxelib git linc_luajit https://github.com/Psych-Slice/linc_luajit-mobile.git --quiet
-
-      - name: Set up Lime for Android
-        run: haxelib run lime setup android -y
 
       - name: Build APK
         run: haxelib run lime build android
