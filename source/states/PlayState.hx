@@ -389,6 +389,8 @@ class PlayState extends MusicBeatState
 	var bulkSkip:Bool = ClientPrefs.data.bulkSkip;
 	var breakTimeLimit:Bool = ClientPrefs.data.breakTimeLimit;
 	var optimizeSpawnNote:Bool = ClientPrefs.data.optimizeSpawnNote;
+	static inline var NOTE_SPAWN_BUDGET_SECONDS:Float = 0.003;
+	static inline var NOTE_SPAWN_BUDGET_CHECK_MASK:Int = 63;
 
 	// CoolUtils Shortcut
 	var toBool = CoolUtil.bool;
@@ -2386,6 +2388,9 @@ class PlayState extends MusicBeatState
 	var safeTime:Float = 0;
 	var frameCount:Int = 0;
 	var prevDecBeat:Float = 0;
+	var noteSpawnBudgetStart:Float = 0;
+	var noteSpawnBudgetChecks:Int = 0;
+	var noteSpawnBudgetExceeded:Bool = false;
 
 	// Spawning
 	var currentId:Int = 0;
@@ -3061,11 +3066,12 @@ class PlayState extends MusicBeatState
 	var rangeCastHold:Bool;
 	var rangeCastMust:Bool;
 	var rangeLane:Int;
-	inline function applySkipRange(from:Int, to:Int) {
+	inline function applySkipRange(from:Int, to:Int):Int {
 		skipNoteFrom = unspawnNotes[from];
 		skipNoteData = 0;
 
 		while (from < to) {
+			if (shouldStopNoteSpawning()) break;
 			skipNoteFrom = unspawnNotes[from];
 
 			if (skipNoteFrom.cmpSpam != null) {
@@ -3110,6 +3116,7 @@ class PlayState extends MusicBeatState
 			if (rangeCastMust) skipBfCNote = skipNoteFrom; else skipOpCNote = skipNoteFrom;
 			++from;
 		}
+		return from;
 	}
 
 	var firstId:Int;
@@ -3140,8 +3147,7 @@ class PlayState extends MusicBeatState
 		lastId = findSkipBoundary(currentId, fp);
 
 		if (lastId > currentId) {
-			applySkipRange(currentId, lastId);
-			currentId = lastId;
+			currentId = applySkipRange(currentId, lastId);
 			return true;
 		}
 
@@ -3154,6 +3160,7 @@ class PlayState extends MusicBeatState
 	var noteInterval:Float;
 	function spamSpawn() {
 		for (spam in spamNotes) {
+			if (shouldStopNoteSpawning()) break;
 			fixedPosition = Conductor.songPosition - ClientPrefs.data.noteOffset;
 			limitCount = notes.countLiving();
 
@@ -3162,6 +3169,7 @@ class PlayState extends MusicBeatState
 
 			while (isDisplay && limitCount < limitNotes)
 			{
+				if (shouldStopNoteSpawning()) break;
 				prevStrumTime = spam.seedNote.strumTime;
 				canBeHit = fixedPosition > spam.seedNote.strumTime; // false is before, true is after
 				timeLimit = (nanoPosition ? CoolUtil.getNanoTime() : Timer.stamp()) - timeout < shownRealTime;
@@ -3170,8 +3178,7 @@ class PlayState extends MusicBeatState
 				if (showAfter) {
 					if (!showAgain && !canBeHit) {
 						showAgain = true;
-						lDist = []; dist = [];
-						lDist.resize(8); dist.resize(8);
+						resetNoteDistances();
 						timeout = nanoPosition ? CoolUtil.getNanoTime() : Timer.stamp();
 					}
 				}
@@ -3214,12 +3221,32 @@ class PlayState extends MusicBeatState
 		}
 	}
 
+	inline function shouldStopNoteSpawning():Bool {
+		if (breakTimeLimit && !noteSpawnBudgetExceeded) {
+			++noteSpawnBudgetChecks;
+			if ((noteSpawnBudgetChecks & NOTE_SPAWN_BUDGET_CHECK_MASK) == 0)
+				noteSpawnBudgetExceeded = Timer.stamp() - noteSpawnBudgetStart >= NOTE_SPAWN_BUDGET_SECONDS;
+		}
+		return breakTimeLimit && noteSpawnBudgetExceeded;
+	}
+
+	inline function resetNoteDistances():Void {
+		lDist.resize(8);
+		dist.resize(8);
+		for (i in 0...8) {
+			lDist[i] = 0;
+			dist[i] = 0;
+		}
+	}
+
 	public function noteSpawn()
 	{
+		noteSpawnBudgetStart = Timer.stamp();
+		noteSpawnBudgetChecks = 0;
+		noteSpawnBudgetExceeded = false;
 		timeout = nanoPosition ? CoolUtil.getNanoTime() : Timer.stamp();
 
-		lDist = []; dist = [];
-		lDist.resize(8); dist.resize(8);
+		resetNoteDistances();
 		
 		fixedPosition = Conductor.songPosition - ClientPrefs.data.noteOffset;
 		limitCount = notes.countLiving();
@@ -3234,6 +3261,7 @@ class PlayState extends MusicBeatState
 
 			while (isDisplay && limitCount < limitNotes)
 			{
+				if (shouldStopNoteSpawning()) break;
 				canBeHit = fixedPosition > targetNote.strumTime; // false is before, true is after
 				tooLate = fixedPosition > targetNote.strumTime + noteKillOffset;
 				noteJudge = castHold ? tooLate : canBeHit;
@@ -3254,8 +3282,7 @@ class PlayState extends MusicBeatState
 					if (showAfter) {
 						if (!showAgain && !canBeHit) {
 							showAgain = true;
-							lDist = []; dist = [];
-							lDist.resize(8); dist.resize(8);
+							resetNoteDistances();
 							timeout = nanoPosition ? CoolUtil.getNanoTime() : Timer.stamp();
 						}
 					}
@@ -3383,8 +3410,7 @@ class PlayState extends MusicBeatState
 				if (notes.length > 0)
 				{
 					if (lastSongSpeed != songSpeed) {
-						lDist = []; dist = [];
-						lDist.resize(8); dist.resize(8);
+						resetNoteDistances();
 					}
 					if (startedCountdown)
 					{

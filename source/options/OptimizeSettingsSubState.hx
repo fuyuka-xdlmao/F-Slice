@@ -114,7 +114,7 @@ class OptimizeSettingsSubState extends BaseOptionsMenu
 		addOption(option);
 
         var option:Option = new Option('Spawning Time Limit',
-			"If checked, the note spawn loop cancels if the time limit is exceeded.\nIt may boost performance on some scenarios.",
+			"If checked, note generation is limited to about 3 ms per frame to prevent large bursts from stalling gameplay.\nRemaining notes are deferred and may appear late during extreme chart loads.",
 			'breakTimeLimit',
 			BOOL);
 		addOption(option);
