@@ -14,6 +14,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
+          cache-dependency-path: Project.xml
 
       - name: Set Android paths
         run: |
@@ -44,7 +46,22 @@ jobs:
         run: haxelib run lime setup android -y
 
       - name: Build APK
-        run: haxelib run lime build android
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            log="$RUNNER_TEMP/android-build-$attempt.log"
+            if haxelib run lime build android 2>&1 | tee "$log"; then
+              exit 0
+            fi
+
+            if ! grep -Fq 'Received status code 429 from server: Too Many Requests' "$log" || [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+
+            delay=$((attempt * 30))
+            echo "Maven Central rate-limited dependency downloads; retrying in ${delay}s (attempt $((attempt + 1))/3)."
+            sleep "$delay"
+          done
 
       - uses: actions/upload-artifact@v4
         with:
