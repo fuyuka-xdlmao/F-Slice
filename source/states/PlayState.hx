@@ -3564,12 +3564,13 @@ class PlayState extends MusicBeatState
 	inline function noteSort() {
 		switch (sortingWay) {
 			case 3, 4:
-				if (!notes.sortDirty && luaArray.length == 0 && hscriptArray.length == 0) return;
-				sortOrder = sortingWay == 4;
-				if (ClientPrefs.data.fastSort)
-					notes.fasterSort(sortOrder);
-				else
-					noteSortShortCut(sortOrder);
+				if (notes.sortDirty || luaArray.length > 0 || hscriptArray.length > 0) {
+					sortOrder = sortingWay == 4;
+					if (ClientPrefs.data.fastSort)
+						notes.fasterSort(sortOrder);
+					else
+						noteSortShortCut(sortOrder);
+				}
 			case 5:
 				noteSortShortCut(frameCount & 1 == 0);
 			case 6:
