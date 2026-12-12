@@ -8,6 +8,8 @@ class NoteGroup extends FlxTypedGroup<Note>
     var pool:Array<Note> = [];
     var _ecyc_e:Note;
     var living:Int = 0;
+    var tracksLiving:Bool = false;
+    public var sortDirty(default, null):Bool = true;
     
     // for sorting
     var sortArr:Array<Note> = [];
@@ -15,6 +17,7 @@ class NoteGroup extends FlxTypedGroup<Note>
     var range:Int = 0;
 
     public function push(n:Note) {
+        if (tracksLiving) living -= Std.int(n.density) ?? 1;
         pool.push(n);
     }
 
@@ -27,7 +30,27 @@ class NoteGroup extends FlxTypedGroup<Note>
             members.push(_ecyc_e);
             ++length;
         }
-        return _ecyc_e.recycleNote(castNote);
+        _ecyc_e.recycleNote(castNote);
+        living += Std.int(_ecyc_e.density) ?? 1;
+        tracksLiving = true;
+        sortDirty = true;
+        return _ecyc_e;
+    }
+
+    public function markSorted() {
+        sortDirty = false;
+    }
+
+    public function markDirty() {
+        sortDirty = true;
+    }
+
+    override public function clear():Void {
+        super.clear();
+        pool.resize(0);
+        living = 0;
+        tracksLiving = false;
+        sortDirty = true;
     }
 
     override function update(elapsed:Float) {
@@ -72,6 +95,8 @@ class NoteGroup extends FlxTypedGroup<Note>
 	var count:Int = 0;
     override public function countLiving():Int
 	{
+        if (tracksLiving) return living;
+
         count = 0;
 		for (basic in members)
 		{

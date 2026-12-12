@@ -3274,10 +3274,11 @@ class PlayState extends MusicBeatState
 		}
 		safeTime = ((nanoPosition ? CoolUtil.getNanoTime() : Timer.stamp()) - timeout) / shownRealTime * 100;
 		
-		if (sortingWay == 1) {
+		if (sortingWay == 1 && (notes.sortDirty || luaArray.length > 0 || hscriptArray.length > 0)) {
 			if (ClientPrefs.data.fastSort)
 				notes.fasterSort();
 			else noteSortShortCut();
+			notes.markSorted();
 		}
 
 		timeout = nanoPosition ? CoolUtil.getNanoTime() : Timer.stamp();
@@ -3288,6 +3289,7 @@ class PlayState extends MusicBeatState
 		if (betterRecycle) {
 			dunceNote = notes.spawnNote(targetNote);
 		} else dunceNote = notes.recycle(Note).recycleNote(targetNote);
+		notes.markDirty();
 
 		strumGroup = dunceNote.mustPress ? playerStrums : opponentStrums;
 		dunceNote.strum = strumGroup.members[dunceNote.noteData];
@@ -3462,10 +3464,11 @@ class PlayState extends MusicBeatState
 			processedRealElapsed = (nanoPosition ? CoolUtil.getNanoTime() : Timer.stamp()) - processedRealTimer;
 		}
 
-		if (sortingWay == 2) {
+		if (sortingWay == 2 && (notes.sortDirty || luaArray.length > 0 || hscriptArray.length > 0)) {
 			if (ClientPrefs.data.fastSort)
 				notes.fasterSort();
 			else noteSortShortCut();
+			notes.markSorted();
 		}
 	}
 
@@ -3522,7 +3525,7 @@ class PlayState extends MusicBeatState
 					}
 				}
 
-				if (skipNoteEvent) {
+				if (skipNoteEvent && (luaArray.length > 0 || hscriptArray.length > 0)) {
 					var scriptTarget = [skipOp, skipBf];
 					for (index => skippedAmount in scriptTarget) {
 						if (skippedAmount == 0) continue;
@@ -3560,6 +3563,7 @@ class PlayState extends MusicBeatState
 	inline function noteSort() {
 		switch (sortingWay) {
 			case 3, 4:
+				if (!notes.sortDirty && luaArray.length == 0 && hscriptArray.length == 0) return;
 				sortOrder = sortingWay == 4;
 				if (ClientPrefs.data.fastSort)
 					notes.fasterSort(sortOrder);
@@ -3572,6 +3576,7 @@ class PlayState extends MusicBeatState
 			case 7:
 				FlxG.random.shuffle(notes.members);
 		}
+		notes.markSorted();
 	}
 
 	var altAnim:String;
@@ -5143,7 +5148,7 @@ class PlayState extends MusicBeatState
 	{
 		if (note.hitByOpponent) return;
 
-		if (noteHitPreEvent) {
+		if (noteHitPreEvent && (luaArray.length > 0 || hscriptArray.length > 0)) {
 			result = callOnLuas('opponentNoteHitPre', [
 				notes.members.indexOf(note),
 				Math.abs(note.noteData),
@@ -5211,7 +5216,7 @@ class PlayState extends MusicBeatState
 			stagesFunc(stage -> stage.opponentNoteHit(note));
 		}
 
-		if (noteHitEvent) {
+		if (noteHitEvent && (luaArray.length > 0 || hscriptArray.length > 0)) {
 			result = callOnLuas('opponentNoteHit', [
 				notes.members.indexOf(note),
 				Math.abs(note.noteData),
@@ -5243,7 +5248,7 @@ class PlayState extends MusicBeatState
 		if (note.wasGoodHit || cpuControlled && note.ignoreNote)
 			return;
 		
-		if (noteHitPreEvent) {
+		if (noteHitPreEvent && (luaArray.length > 0 || hscriptArray.length > 0)) {
 			result = callOnLuas('goodNoteHitPre', [
 				notes.members.indexOf(note),
 				Math.round(Math.abs(note.noteData)),
@@ -5362,7 +5367,7 @@ class PlayState extends MusicBeatState
 			stagesFunc(stage -> stage.goodNoteHit(note));
 		}
 
-		if (noteHitEvent) {
+		if (noteHitEvent && (luaArray.length > 0 || hscriptArray.length > 0)) {
 			result = callOnLuas('goodNoteHit', 
 				[
 					notes.members.indexOf(note),
