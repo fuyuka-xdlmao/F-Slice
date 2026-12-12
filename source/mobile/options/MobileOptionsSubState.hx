@@ -71,6 +71,13 @@ class MobileOptionsSubState extends BaseOptionsMenu
 			storageTypes
 		);
 		addOption(option);
+
+		option = new Option('Run 1.2M NPS Benchmark',
+			'Runs a synthetic mobile performance test with 20,000 note checks per frame (1.2 million checks/second at 60 FPS). Results measure this device and do not guarantee gameplay performance.',
+			'',
+			ACTION);
+		option.onChange = () -> openSubState(new MobileBenchmarkSubState());
+		addOption(option);
 		#end
 
 		super();

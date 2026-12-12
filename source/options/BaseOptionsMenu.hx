@@ -223,7 +223,7 @@ class BaseOptionsMenu extends MusicBeatSubstate
 		{
 			switch (curOption.type)
 			{
-				case BOOL | KEYBIND:
+				case BOOL | KEYBIND | ACTION:
 					if (controls.ACCEPT)
 						onAcceptPress();
 				default:
@@ -319,22 +319,25 @@ class BaseOptionsMenu extends MusicBeatSubstate
 			if (controls.RESET #if TOUCH_CONTROLS_ALLOWED || touchPad.buttonC.justPressed #end)
 			{
 				var leOption:Option = optionsArray[curSelected];
-				if (leOption.type != KEYBIND)
+				if (leOption.type != ACTION)
 				{
-					leOption.setValue(leOption.defaultValue);
-					if (leOption.type != BOOL)
+					if (leOption.type != KEYBIND)
 					{
-						if (leOption.type == STRING)
-							leOption.curOption = leOption.options.indexOf(leOption.getValue());
-						updateTextFrom(leOption);
+						leOption.setValue(leOption.defaultValue);
+						if (leOption.type != BOOL)
+						{
+							if (leOption.type == STRING)
+								leOption.curOption = leOption.options.indexOf(leOption.getValue());
+							updateTextFrom(leOption);
+						}
 					}
+					else
+					{
+						leOption.setValue(!Controls.instance.controllerMode ? leOption.defaultKeys.keyboard : leOption.defaultKeys.gamepad);
+						updateBind(leOption);
+					}
+					leOption.change();
 				}
-				else
-				{
-					leOption.setValue(!Controls.instance.controllerMode ? leOption.defaultKeys.keyboard : leOption.defaultKeys.gamepad);
-					updateBind(leOption);
-				}
-				leOption.change();
 				FlxG.sound.play(Paths.sound('cancelMenu'), ClientPrefs.data.sfxVolume);
 				reloadCheckboxes();
 			}
@@ -355,6 +358,9 @@ class BaseOptionsMenu extends MusicBeatSubstate
 				curOption.setValue((curOption.getValue() == true) ? false : true);
 				curOption.change();
 				reloadCheckboxes();
+
+			case ACTION:
+				curOption.change();
 
 			case KEYBIND:
 				bindingBlack = new FlxSprite().makeGraphic(1, 1, FlxColor.WHITE);

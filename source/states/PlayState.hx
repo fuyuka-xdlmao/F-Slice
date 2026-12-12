@@ -3076,6 +3076,7 @@ class PlayState extends MusicBeatState
 				});
 
 				skipNoteFrom.cmpSpam = null;
+				++from;
 				continue;
 			}
 			skipNoteData = skipNoteFrom.noteData;
